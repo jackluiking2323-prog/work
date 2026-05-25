@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>2026 我的上班紀錄本</title>
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <style>
+        :root {
+            --primary-color: #4CAF50;
+            --danger-color: #f44336;
+            --warning-color: #ff9800;
+            --bg-color: #f5f6fa;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background-color: var(--bg-color);
+            margin: 0;
+            padding: 10px;
+            color: #333;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .container {
+            max-width: 500px;
+            margin: 0 auto;
+            background: white;
+            padding: 15px;
+            border-radius: 16px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+            box-sizing: border-box;
+        }
+        h2 {
+            text-align: center;
+            color: #2c3e50;
+            margin-top: 5px;
+            font-size: 20px;
+        }
+        /* 🌟 修正選單外觀，在 iPhone 上保證看得見 */
+        .selector-box {
+            display: flex;
+            justify-content: center;
+            margin-bottom: 15px;
+            position: relative;
+        }
+        select {
+            padding: 10px 30px 10px 20px;
+            border: 2px solid #e1e8ed;
+            border-radius: 20px;
+            font-size: 16px;
+            width: 60%;
+            text-align: center;
+            background: #ffffff;
+            font-weight: bold;
+            color: #2c3e50;
+            -webkit-appearance: none;
+            appearance: none;
+            cursor: pointer;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+        }
+        /* 加一個小箭頭提示 */
+        .selector-box::after {
+            content: "▼";
+            font-size: 11px;
+            color: #7f8c8d;
+            position: absolute;
+            right: 25%;
+            top: 50%;
+            transform: translateY(-50%);
+            pointer-events: none;
+        }
+        .stats-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+        .stats-card {
+            background: #e8f5e9;
+            border-left: 5px solid var(--primary-color);
+            padding: 12px;
+            border-radius: 8px;
+            text-align: center;
+            font-size: 13px;
+        }
+        .stats-card span {
+            font-size: 18px;
+            font-weight: bold;
+            color: var(--primary-color);
+            display: block;
+            margin-top: 5px;
+        }
+        .stats-card.ot {
+            background: #fff3e0;
+            border-left-color: var(--warning-color);
+        }
+        .stats-card.ot span {
+            color: var(--warning-color);
+        }
+        .day-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 5px;
+            border-bottom: 1px solid #f1f2f6;
+        }
+        .day-info {
+            font-size: 14px;
+            max-width: 60%;
+        }
+        .date-label {
+            font-weight: 600;
+        }
+        .holiday-label {
+            color: var(--danger-color);
+            font-size: 11px;
+            font-weight: bold;
+            display: block;
+            margin-top: 2px;
+        }
+        .action-box {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            align-items: flex-end;
+        }
+        .status-btn {
+            border: none;
+            color: white;
+            cursor: pointer;
+            padding: 8px 0;
+            border-radius: 20px;
+            font-size: 13px;
+            width: 95px;
+            text-align: center;
+            font-weight: 500;
+        }
+        .status-work { background-color: var(--primary-color); }
+        .status-off { background-color: #7f8c8d; }
+        
+        .ot-btn {
+            border: 1px solid var(--warning-color);
+            background: transparent;
+            color: var(--warning-color);
+            cursor: pointer;
+            padding: 4px 0;
+            border-radius: 20px;
+            font-size: 12px;
+            width: 95px;
+            text-align: center;
+        }
+        .ot-btn.active {
+            background-color: var(--warning-color);
+            color: white;
+        }
+        .reason-text {
+            color: #7f8c8d;
+            font-size: 12px;
+            margin-top: 4px;
+            display: block;
+            line-height: 1.4;
+        }
+
+        /* 自訂彈窗 */
+        .modal-overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.5);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 9999;
+        }
+        .modal-box {
+            background: white;
+            padding: 20px;
+            border-radius: 16px;
+            width: 85%;
+            max-width: 320px;
+            box-sizing: border-box;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+        }
+        .modal-box p { margin-top: 0; font-weight: bold; font-size: 16px; color: #2c3e50; }
+        .modal-box input {
+            width: 100%;
+            padding: 12px;
+            box-sizing: border-box;
+            margin-bottom: 15px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            font-size: 16px;
+            -webkit-appearance: none;
+        }
+        .modal-btns {
+            display: flex;
+            justify-content: flex-end;
+            gap: 12px;
+        }
+        .modal-btns button {
+            padding: 10px 18px;
+            border: none;
+            border-radius: 8px;
+            font-size: 15px;
+            cursor: pointer;
+            font-weight: 500;
+        }
+        .modal-btns .cancel { background: #eee; color: #333; }
+        .modal-btns .confirm { background: var(--primary-color); color: white; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>💼 2026 上班與加班紀錄本</h2>
+    
+    <div class="selector-box">
+        <select id="monthSelect" onchange="generateCalendar()"></select>
+    </div>
+
+    <div class="stats-grid">
+        <div class="stats-card">
+            本月上班總數<span id="totalWorkDays">0 天</span>
+        </div>
+        <div class="stats-card ot">
+            本月加班總時數<span id="totalOtHours">0 小時</span>
+        </div>
+    </div>
+
+    <div id="calendarList"></div>
+</div>
+
+<div class="modal-overlay" id="customModal">
+    <div class="modal-box">
+        <p id="modalTitle">請輸入內容</p>
+        <input type="text" id="modalInput" autocomplete="off">
+        <div class="modal-btns">
+            <button class="cancel" onclick="closeMyModal(false)">取消</button>
+            <button class="confirm" onclick="closeMyModal(true)">確定</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    const hkHolidays2026 = {
+        "2026-01-01": "元旦", "2026-02-17": "農曆正月初一", "2026-02-18": "農曆正月初二",
+        "2026-02-19": "農曆正月初三", "2026-04-03": "耶穌受難節", "2026-04-04": "清明節/受難節翌日",
+        "2026-04-06": "復活節星期一", "2026-05-01": "勞動節", "2026-05-22": "佛誕",
+        "2026-06-19": "端午節", "2026-07-01": "特區成立紀念日", "2026-09-26": "中秋節翌日",
+        "2026-10-01": "國慶日", "2026-10-19": "重陽節", "2026-12-25": "聖誕節", "2026-12-26": "聖誕節翌日"
+    };
+
+    const year = 2026;
+    let attendanceData = JSON.parse(localStorage.getItem('attendanceData_2026')) || {};
+    
+    const monthSelect = document.getElementById('monthSelect');
+    const currentMonth = new Date().getMonth() + 1;
+    for (let i = 1; i <= 12; i++) monthSelect.options.add(new Option(`${i} 月`, i));
+    monthSelect.value = currentMonth;
+
+    let modalCallback = null;
+
+    function openMyModal(title, defaultVal, isNumeric, callback) {
+        document.getElementById('modalTitle').innerText = title;
+        const inputEl = document.getElementById('modalInput');
+        inputEl.value = defaultVal;
+        
+        if (isNumeric) {
+            inputEl.setAttribute('inputmode', 'decimal');
+        } else {
+            inputEl.removeAttribute('inputmode');
+        }
+
+        modalCallback = callback;
+        document.getElementById('customModal').style.display = 'flex';
+        
+        setTimeout(() => { inputEl.focus(); }, 150);
+    }
+
+    function closeMyModal(isConfirm) {
+        const val = document.getElementById('modalInput').value;
+        document.getElementById('customModal').style.display = 'none';
+        if (isConfirm && modalCallback) modalCallback(val);
+    }
+
+    function generateCalendar() {
+        const month = parseInt(monthSelect.value);
+        const calendarList = document.getElementById('calendarList');
+        calendarList.innerHTML = '';
+
+        const daysInMonth = new Date(year, month, 0).getDate();
+        let totalWork = 0;
+        let totalOt = 0;
+        const weekDaysArr = ["日", "一", "二", "三", "四", "五", "六"];
+
+        for (let day = 1; day <= daysInMonth; day++) {
+            const dateKey = `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+            const dateObj = new Date(year, month - 1, day, 12, 0, 0);
+            const dayOfWeek = dateObj.getDay();
+            const holidayName = hkHolidays2026[dateKey] || "";
+            const isSunday = (dayOfWeek === 0);
+
+            let record = attendanceData[dateKey];
+            if (!record) {
+                if (isSunday || holidayName) {
+                    record = { status: 'off', reason: holidayName || '星期日休息', ot: 0 };
+                } else {
+                    record = { status: 'work', reason: '', ot: 0 };
+                }
+            }
+
+            if (record.status === 'work') totalWork++;
+            if (record.ot) totalOt += parseFloat(record.ot);
+
+            const dayItem = document.createElement('div');
+            dayItem.className = 'day-item';
+            const weekDayStr = "週" + weekDaysArr[dayOfWeek];
+
+            dayItem.innerHTML = `
+                <div class="day-info">
+                    <span class="date-label">${month}月${day}日 (${weekDayStr})</span>
+                    ${holidayName ? `<span class="holiday-label">🎉 ${holidayName}</span>` : ''}
+                    <span class="reason-text">
+                        ${record.status === 'off' && record.reason ? '理由: ' + record.reason : ''}
+                        ${record.ot > 0 ? ` ⏱ 加班: ${record.ot} 小時` : ''}
+                    </span>
+                </div>
+                <div class="action-box">
+                    <button class="status-btn ${record.status === 'work' ? 'status-work' : 'status-off'}" 
+                            onclick="toggleStatus('${dateKey}', ${isSunday}, '${holidayName}')">
+                        ${record.status === 'work' ? '✔ 上班' : '❌ 沒上班'}
+                    </button>
+                    <button class="ot-btn ${record.ot > 0 ? 'active' : ''}" 
+                            onclick="logOt('${dateKey}')">
+                        ${record.ot > 0 ? `已加 ${record.ot}h` : '+ 填寫加班'}
+                    </button>
+                </div>
+            `;
+            calendarList.appendChild(dayItem);
+        }
+
+        document.getElementById('totalWorkDays').innerText = `${totalWork} 天`;
+        document.getElementById('totalOtHours').innerText = `${totalOt} 小時`;
+    }
+
+    function toggleStatus(dateKey, isSunday, holidayName) {
+        if (!attendanceData[dateKey]) {
+            attendanceData[dateKey] = (isSunday || holidayName) 
+                ? { status: 'off', reason: holidayName || '星期日休息', ot: 0 }
+                : { status: 'work', reason: '', ot: 0 };
+        }
+
+        const record = attendanceData[dateKey];
+
+        if (record.status === 'work') {
+            let defaultReason = holidayName || (isSunday ? "星期日休息" : "請假/放假");
+            openMyModal("請輸入沒上班的理由：", defaultReason, false, function(reason) {
+                record.status = 'off';
+                record.reason = reason || defaultReason;
+                saveAndRefresh();
+            });
+        } else {
+            record.status = 'work';
+            record.reason = '';
+            saveAndRefresh();
+        }
+    }
+
+    function logOt(dateKey) {
+        if (!attendanceData[dateKey]) {
+            const dateObj = new Date(dateKey);
+            const isSunday = dateObj.getDay() === 0;
+            const holidayName = hkHolidays2026[dateKey] || "";
+            attendanceData[dateKey] = (isSunday || holidayName) 
+                ? { status: 'off', reason: holidayName || '星期日休息', ot: 0 }
+                : { status: 'work', reason: '', ot: 0 };
+        }
+
+        const record = attendanceData[dateKey];
+        openMyModal(`請輸入加班時數 (小時)：`, record.ot || "", true, function(otInput) {
+            let otHours = parseFloat(otInput);
+            record.ot = (isNaN(otHours) || otHours < 0) ? 0 : otHours;
+            saveAndRefresh();
+        });
+    }
+
+    function saveAndRefresh() {
+        localStorage.setItem('attendanceData_2026', JSON.stringify(attendanceData));
+        generateCalendar();
+    }
+
+    generateCalendar();
+</script>
+
+</body>
+</html>
